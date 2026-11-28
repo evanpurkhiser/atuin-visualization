@@ -47,6 +47,31 @@ interface CalendarDay {
   intensity: number;
 }
 
+function buildCalendarDays(historyData: HistoryData[], start: Date, today: Date) {
+  const dataMap = new Map(historyData.map(d => [d.date, d.count]));
+
+  const calendarDays: CalendarDay[] = [];
+  const currentDate = new Date(start);
+  const dayOfWeek = currentDate.getDay();
+  const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+  currentDate.setDate(currentDate.getDate() - daysToMonday);
+
+  while (currentDate <= today) {
+    const dateStr = currentDate.toISOString().split('T')[0];
+    const count = dataMap.get(dateStr) || 0;
+
+    calendarDays.push({
+      date: new Date(currentDate),
+      count,
+      intensity: 0,
+    });
+
+    currentDate.setDate(currentDate.getDate() + 1);
+  }
+
+  return calendarDays;
+}
+
 export default function Home() {
   const [data, setData] = useState<CalendarDay[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,26 +101,7 @@ export default function Home() {
     })
       .then(res => res.json())
       .then((historyData: HistoryData[]) => {
-        const dataMap = new Map(historyData.map(d => [d.date, d.count]));
-
-        const calendarDays: CalendarDay[] = [];
-        const currentDate = new Date(oneYearAgo);
-        const dayOfWeek = currentDate.getDay();
-        const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-        currentDate.setDate(currentDate.getDate() - daysToMonday);
-
-        while (currentDate <= today) {
-          const dateStr = currentDate.toISOString().split('T')[0];
-          const count = dataMap.get(dateStr) || 0;
-
-          calendarDays.push({
-            date: new Date(currentDate),
-            count,
-            intensity: 0,
-          });
-
-          currentDate.setDate(currentDate.getDate() + 1);
-        }
+        const calendarDays = buildCalendarDays(historyData, oneYearAgo, today);
         const nonZeroCounts = calendarDays
           .map(d => d.count)
           .filter(c => c > 0)
